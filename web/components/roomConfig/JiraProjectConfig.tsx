@@ -17,6 +17,13 @@ import { BridgeContext } from "../../context";
 
 const EventType = "uk.half-shot.matrix-hookshot.jira.project";
 
+// Always returns an array: the bridge merges saved config over the old state,
+// so an empty list is what clears a filter.
+function parseLabels(value: string): string[] {
+  // Jira labels can't contain spaces, so split on those too.
+  return value.split(/[,\s]+/).filter((l) => l.length > 0);
+}
+
 const ConnectionConfiguration: FunctionComponent<
   ConnectionConfigurationProps<
     never,
@@ -44,6 +51,12 @@ const ConnectionConfiguration: FunctionComponent<
 
   const canEdit = !existingConnection || (existingConnection?.canEdit ?? false);
   const commandPrefixRef = createRef<HTMLInputElement>();
+  const [includingLabels, setIncludingLabels] = useState(
+    existingConnection?.config.includingLabels?.join(", ") ?? "",
+  );
+  const [excludingLabels, setExcludingLabels] = useState(
+    existingConnection?.config.excludingLabels?.join(", ") ?? "",
+  );
   const handleSave = useCallback(
     (evt: Event) => {
       evt.preventDefault();
@@ -58,6 +71,8 @@ const ConnectionConfiguration: FunctionComponent<
           commandPrefix:
             commandPrefixRef.current?.value ||
             commandPrefixRef.current?.placeholder,
+          includingLabels: parseLabels(includingLabels),
+          excludingLabels: parseLabels(excludingLabels),
         });
       }
     },
@@ -67,6 +82,8 @@ const ConnectionConfiguration: FunctionComponent<
       newConnectionState,
       allowedEvents,
       commandPrefixRef,
+      includingLabels,
+      excludingLabels,
       onSave,
     ],
   );
@@ -145,6 +162,30 @@ const ConnectionConfiguration: FunctionComponent<
           type="text"
           value={existingConnection?.config.commandPrefix}
           placeholder="!jira"
+        />
+      </InputField>
+      <InputField
+        visible={!!existingConnection || !!newConnectionState}
+        label="Only notify on issues with these labels"
+        noPadding={true}
+      >
+        <input
+          type="text"
+          value={includingLabels}
+          onInput={(evt) => setIncludingLabels(evt.currentTarget.value)}
+          placeholder="Comma-separated, e.g. security, customer-x"
+        />
+      </InputField>
+      <InputField
+        visible={!!existingConnection || !!newConnectionState}
+        label="Never notify on issues with these labels"
+        noPadding={true}
+      >
+        <input
+          type="text"
+          value={excludingLabels}
+          onInput={(evt) => setExcludingLabels(evt.currentTarget.value)}
+          placeholder="Comma-separated, e.g. wontfix"
         />
       </InputField>
       <InputField
