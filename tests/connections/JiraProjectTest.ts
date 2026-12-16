@@ -112,10 +112,20 @@ describe("JiraProjectConnection", () => {
       expect(state.excludingLabels).to.deep.equal(["wontfix"]);
     });
 
-    it("leaves label filters out when unset", () => {
+    it("leaves label filters unset by default", () => {
       const state = JiraProjectConnection.validateState({ url: PROJECT_URL });
-      expect(state).to.not.have.property("includingLabels");
-      expect(state).to.not.have.property("excludingLabels");
+      expect(state.includingLabels).to.be.undefined;
+      expect(state.excludingLabels).to.be.undefined;
+    });
+
+    it("treats null label filters as unset", () => {
+      const state = JiraProjectConnection.validateState({
+        url: PROJECT_URL,
+        includingLabels: null,
+        excludingLabels: null,
+      });
+      expect(state.includingLabels).to.be.undefined;
+      expect(state.excludingLabels).to.be.undefined;
     });
 
     it("rejects a non-array label filter", () => {
@@ -183,6 +193,21 @@ describe("JiraProjectConnection", () => {
       });
       await connection.onJiraIssueCreated(createdEvent(["Security"]));
       intent.expectNoEvent();
+    });
+
+    it("clears a filter when the provisioner sends an empty list", async () => {
+      const { connection, intent } = createConnection({
+        id: "10000",
+        includingLabels: ["security"],
+      });
+      Object.assign(intent.underlyingClient, {
+        sendStateEvent: async () => "$event",
+      });
+      await connection.provisionerUpdateConfig("@alice:example.test", {
+        includingLabels: [],
+      });
+      await connection.onJiraIssueCreated(createdEvent(["other"]));
+      expect(intent.sentEvents).to.have.lengthOf(1);
     });
 
     it("applies label filters to updated issues", async () => {

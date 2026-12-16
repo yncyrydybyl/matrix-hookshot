@@ -17,12 +17,11 @@ import { BridgeContext } from "../../context";
 
 const EventType = "uk.half-shot.matrix-hookshot.jira.project";
 
-function parseLabels(value?: string): string[] | undefined {
-  const labels = value
-    ?.split(",")
-    .map((l) => l.trim())
-    .filter((l) => l.length > 0);
-  return labels?.length ? labels : undefined;
+// Always returns an array: the bridge merges saved config over the old state,
+// so an empty list is what clears a filter.
+function parseLabels(value: string): string[] {
+  // Jira labels can't contain spaces, so split on those too.
+  return value.split(/[,\s]+/).filter((l) => l.length > 0);
 }
 
 const ConnectionConfiguration: FunctionComponent<
@@ -52,8 +51,12 @@ const ConnectionConfiguration: FunctionComponent<
 
   const canEdit = !existingConnection || (existingConnection?.canEdit ?? false);
   const commandPrefixRef = createRef<HTMLInputElement>();
-  const includingLabelsRef = createRef<HTMLInputElement>();
-  const excludingLabelsRef = createRef<HTMLInputElement>();
+  const [includingLabels, setIncludingLabels] = useState(
+    existingConnection?.config.includingLabels?.join(", ") ?? "",
+  );
+  const [excludingLabels, setExcludingLabels] = useState(
+    existingConnection?.config.excludingLabels?.join(", ") ?? "",
+  );
   const handleSave = useCallback(
     (evt: Event) => {
       evt.preventDefault();
@@ -68,8 +71,8 @@ const ConnectionConfiguration: FunctionComponent<
           commandPrefix:
             commandPrefixRef.current?.value ||
             commandPrefixRef.current?.placeholder,
-          includingLabels: parseLabels(includingLabelsRef.current?.value),
-          excludingLabels: parseLabels(excludingLabelsRef.current?.value),
+          includingLabels: parseLabels(includingLabels),
+          excludingLabels: parseLabels(excludingLabels),
         });
       }
     },
@@ -79,8 +82,8 @@ const ConnectionConfiguration: FunctionComponent<
       newConnectionState,
       allowedEvents,
       commandPrefixRef,
-      includingLabelsRef,
-      excludingLabelsRef,
+      includingLabels,
+      excludingLabels,
       onSave,
     ],
   );
@@ -167,9 +170,9 @@ const ConnectionConfiguration: FunctionComponent<
         noPadding={true}
       >
         <input
-          ref={includingLabelsRef}
           type="text"
-          value={existingConnection?.config.includingLabels?.join(", ")}
+          value={includingLabels}
+          onInput={(evt) => setIncludingLabels(evt.currentTarget.value)}
           placeholder="Comma-separated, e.g. security, customer-x"
         />
       </InputField>
@@ -179,9 +182,9 @@ const ConnectionConfiguration: FunctionComponent<
         noPadding={true}
       >
         <input
-          ref={excludingLabelsRef}
           type="text"
-          value={existingConnection?.config.excludingLabels?.join(", ")}
+          value={excludingLabels}
+          onInput={(evt) => setExcludingLabels(evt.currentTarget.value)}
           placeholder="Comma-separated, e.g. wontfix"
         />
       </InputField>

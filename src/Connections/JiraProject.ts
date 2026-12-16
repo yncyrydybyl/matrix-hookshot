@@ -143,7 +143,7 @@ export class JiraProjectConnection
       excludingLabels,
     })) {
       if (
-        value !== undefined &&
+        value != null &&
         (!Array.isArray(value) || value.some((l) => typeof l !== "string"))
       ) {
         throw new ApiError(
@@ -158,8 +158,9 @@ export class JiraProjectConnection
       commandPrefix,
       events,
       priority,
-      ...(includingLabels && { includingLabels }),
-      ...(excludingLabels && { excludingLabels }),
+      // null is treated as unset
+      includingLabels: includingLabels ?? undefined,
+      excludingLabels: excludingLabels ?? undefined,
     };
   }
 

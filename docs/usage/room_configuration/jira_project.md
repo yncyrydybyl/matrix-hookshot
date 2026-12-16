@@ -33,7 +33,7 @@ This connection supports a few options which can be defined in the room state:
 | includingLabels | Only notify on issues matching these label names          | Array of: String matching a label name                    | _empty_         |
 | excludingLabels | Never notify on issues matching these label names         | Array of: String matching a label name                    | _empty_         |
 
-`includingLabels` and `excludingLabels` apply to `issue_created` and `issue_updated`. Labels are matched exactly (case-sensitive). If an issue matches both lists, it is excluded.
+`includingLabels` and `excludingLabels` apply to `issue_created` and `issue_updated`. The labels the issue has after the change are used, and they are matched exactly (case-sensitive). If an issue matches both lists, it is excluded.
 
 ### Supported event types
 
