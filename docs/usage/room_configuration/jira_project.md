@@ -26,10 +26,14 @@ Send the command `!hookshot jira remove project <url>` to remove a room's connec
 
 This connection supports a few options which can be defined in the room state:
 
-| Option        | Description                                               | Allowed values                                            | Default         |
-| ------------- | --------------------------------------------------------- | --------------------------------------------------------- | --------------- |
-| events        | Choose to include notifications for some event types      | Array of: [Supported event types](#supported-event-types) | `issue_created` |
-| commandPrefix | Choose the prefix to use when sending commands to the bot | A string, ideally starts with "!"                         | `!jira`         |
+| Option          | Description                                               | Allowed values                                            | Default         |
+| --------------- | --------------------------------------------------------- | --------------------------------------------------------- | --------------- |
+| events          | Choose to include notifications for some event types      | Array of: [Supported event types](#supported-event-types) | `issue_created` |
+| commandPrefix   | Choose the prefix to use when sending commands to the bot | A string, ideally starts with "!"                         | `!jira`         |
+| includingLabels | Only notify on issues matching these label names          | Array of: String matching a label name                    | _empty_         |
+| excludingLabels | Never notify on issues matching these label names         | Array of: String matching a label name                    | _empty_         |
+
+`includingLabels` and `excludingLabels` apply to `issue_created` and `issue_updated`. Labels are matched exactly (case-sensitive). If an issue matches both lists, it is excluded.
 
 ### Supported event types
 

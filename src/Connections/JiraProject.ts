@@ -18,7 +18,7 @@ import {
   generateJiraWebLinkFromIssue,
   generateJiraWebLinkFromVersion,
 } from "../jira";
-import { JiraProject, JiraVersion } from "../jira/Types";
+import { JiraIssue, JiraProject, JiraVersion } from "../jira/Types";
 import { botCommand, BotCommands, compileBotCommands } from "../BotCommands";
 import { MatrixMessageContent } from "../MatrixEvent";
 import { CommandConnection } from "./CommandConnection";
@@ -54,6 +54,8 @@ export interface JiraProjectConnectionState extends IConnectionState {
   id?: string;
   url: string;
   events?: JiraAllowedEventsNames[];
+  includingLabels?: string[];
+  excludingLabels?: string[];
 }
 
 export interface JiraProjectConnectionInstanceTarget {
@@ -134,7 +136,31 @@ export class JiraProjectConnection
         ErrCode.BadValue,
       );
     }
-    return { id, url, commandPrefix, events, priority };
+    const { includingLabels, excludingLabels } =
+      state as Partial<JiraProjectConnectionState>;
+    for (const [key, value] of Object.entries({
+      includingLabels,
+      excludingLabels,
+    })) {
+      if (
+        value !== undefined &&
+        (!Array.isArray(value) || value.some((l) => typeof l !== "string"))
+      ) {
+        throw new ApiError(
+          `Expected '${key}' to be an array of strings`,
+          ErrCode.BadValue,
+        );
+      }
+    }
+    return {
+      id,
+      url,
+      commandPrefix,
+      events,
+      priority,
+      ...(includingLabels && { includingLabels }),
+      ...(excludingLabels && { excludingLabels }),
+    };
   }
 
   static async assertUserHasAccessToProject(
@@ -285,6 +311,21 @@ export class JiraProjectConnection
       : this.state.events.includes(eventName);
   }
 
+  /**
+   * Check an issue's labels against the connection's label filters.
+   * Matching is exact, like the GitHub and GitLab connections.
+   */
+  public matchesLabelFilter(issue: JiraIssue): boolean {
+    const labels = issue.fields.labels ?? [];
+    if (this.state.excludingLabels?.some((l) => labels.includes(l))) {
+      return false;
+    }
+    if (this.state.includingLabels?.length) {
+      return this.state.includingLabels.some((l) => labels.includes(l));
+    }
+    return true;
+  }
+
   public interestedInProject(project: JiraProject) {
     if (this.projectId === project.id) {
       return true;
@@ -366,7 +407,10 @@ export class JiraProjectConnection
     // NOTE This is the only event type that shouldn't be skipped if the state object is missing,
     //      for backwards compatibility with issue creation having been the only supported Jira event type,
     //      and a missing state object having been treated as wanting all events.
-    if (!this.isInterestedInHookEvent("issue_created", true)) {
+    if (
+      !this.isInterestedInHookEvent("issue_created", true) ||
+      !this.matchesLabelFilter(data.issue)
+    ) {
       return;
     }
     log.info(
@@ -488,7 +532,10 @@ export class JiraProjectConnection
   }
 
   public async onJiraIssueUpdated(data: JiraIssueUpdatedEvent) {
-    if (!this.isInterestedInHookEvent("issue_updated")) {
+    if (
+      !this.isInterestedInHookEvent("issue_updated") ||
+      !this.matchesLabelFilter(data.issue)
+    ) {
       return;
     }
     log.info(

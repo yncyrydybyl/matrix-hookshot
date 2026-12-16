@@ -17,6 +17,14 @@ import { BridgeContext } from "../../context";
 
 const EventType = "uk.half-shot.matrix-hookshot.jira.project";
 
+function parseLabels(value?: string): string[] | undefined {
+  const labels = value
+    ?.split(",")
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0);
+  return labels?.length ? labels : undefined;
+}
+
 const ConnectionConfiguration: FunctionComponent<
   ConnectionConfigurationProps<
     never,
@@ -44,6 +52,8 @@ const ConnectionConfiguration: FunctionComponent<
 
   const canEdit = !existingConnection || (existingConnection?.canEdit ?? false);
   const commandPrefixRef = createRef<HTMLInputElement>();
+  const includingLabelsRef = createRef<HTMLInputElement>();
+  const excludingLabelsRef = createRef<HTMLInputElement>();
   const handleSave = useCallback(
     (evt: Event) => {
       evt.preventDefault();
@@ -58,6 +68,8 @@ const ConnectionConfiguration: FunctionComponent<
           commandPrefix:
             commandPrefixRef.current?.value ||
             commandPrefixRef.current?.placeholder,
+          includingLabels: parseLabels(includingLabelsRef.current?.value),
+          excludingLabels: parseLabels(excludingLabelsRef.current?.value),
         });
       }
     },
@@ -67,6 +79,8 @@ const ConnectionConfiguration: FunctionComponent<
       newConnectionState,
       allowedEvents,
       commandPrefixRef,
+      includingLabelsRef,
+      excludingLabelsRef,
       onSave,
     ],
   );
@@ -145,6 +159,30 @@ const ConnectionConfiguration: FunctionComponent<
           type="text"
           value={existingConnection?.config.commandPrefix}
           placeholder="!jira"
+        />
+      </InputField>
+      <InputField
+        visible={!!existingConnection || !!newConnectionState}
+        label="Only notify on issues with these labels"
+        noPadding={true}
+      >
+        <input
+          ref={includingLabelsRef}
+          type="text"
+          value={existingConnection?.config.includingLabels?.join(", ")}
+          placeholder="Comma-separated, e.g. security, customer-x"
+        />
+      </InputField>
+      <InputField
+        visible={!!existingConnection || !!newConnectionState}
+        label="Never notify on issues with these labels"
+        noPadding={true}
+      >
+        <input
+          ref={excludingLabelsRef}
+          type="text"
+          value={existingConnection?.config.excludingLabels?.join(", ")}
+          placeholder="Comma-separated, e.g. wontfix"
         />
       </InputField>
       <InputField

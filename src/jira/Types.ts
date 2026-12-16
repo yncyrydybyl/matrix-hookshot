@@ -67,6 +67,7 @@ export interface JiraIssue {
     priority: unknown;
     status: unknown;
     creator?: JiraAccount;
+    labels?: string[];
   };
 }
 
