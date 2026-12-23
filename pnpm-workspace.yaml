@@ -20,3 +20,6 @@ allowBuilds:
 minimumReleaseAgeExclude:
   - '@matrix-org/matrix-sdk-crypto-nodejs'
   - '@vector-im/matrix-bot-sdk'
+
+patchedDependencies:
+  "@vector-im/matrix-bot-sdk@0.12.1": patches/@vector-im__matrix-bot-sdk@0.12.1.patch

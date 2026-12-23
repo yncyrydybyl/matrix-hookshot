@@ -1,0 +1,40 @@
+diff --git a/lib/appservice/Appservice.js b/lib/appservice/Appservice.js
+index b1c553f33bb7873ec37690eb0ade5c8f72c4d6e1..779c4da757d966b587e5b285888079e72cef4113 100644
+--- a/lib/appservice/Appservice.js
++++ b/lib/appservice/Appservice.js
+@@ -584,6 +584,9 @@ class Appservice extends events_1.EventEmitter {
+             deviceLists.changed = [];
+         if (!deviceLists.removed)
+             deviceLists.removed = [];
++        // Synapse sends MSC3202 `left` (spec name); older code read `removed`. Accept both.
++        if (Array.isArray(deviceLists.left))
++            deviceLists.removed = [...new Set([...deviceLists.removed, ...deviceLists.left])];
+         if (deviceLists.changed.length || deviceLists.removed.length) {
+             this.emit("device_lists", deviceLists);
+         }
+@@ -635,6 +638,25 @@ class Appservice extends events_1.EventEmitter {
+                 }
+             }
+         }
++        // Device-list changes concern every encrypting user. Without this, a transaction that carries only
++        // `device_lists` (no to-device or OTK data for our users) never reaches the crypto machines, so a new
++        // device of an already-tracked user is never queried and never receives room keys.
++        if (this.cryptoStorage && (deviceLists.changed.length || deviceLists.removed.length)) {
++            for (const [userId, intent] of this.intentsCache.entries()) {
++                if (!intent.underlyingClient.crypto?.isReady || byUserId[userId])
++                    continue;
++                // The crypto machine reads missing one-time-key counts as 0 and would upload more keys (Synapse
++                // >= 1.161 refuses more than 500: M_TOO_LARGE). Ask the server for this device's real counts:
++                // an empty /keys/upload returns them without uploading anything.
++                try {
++                    const res = await intent.underlyingClient.doRequest("POST", "/_matrix/client/v3/keys/upload", null, {});
++                    byUserId[userId] = { counts: res?.one_time_key_counts ?? {}, toDevice: null, unusedFallbacks: null };
++                }
++                catch (e) {
++                    __1.LogService.warn("Appservice", `Could not read one-time key counts for ${userId}; device list changes not applied`, e);
++                }
++            }
++        }
+         if (this.cryptoStorage) {
+             for (const userId of Object.keys(byUserId)) {
+                 const intent = this.getIntentForUserId(userId);

@@ -1,0 +1,1 @@
+Encryption: apply homeserver device-list changes to every encrypting bot user (a new device of an already-tracked room member now receives room keys), accept the MSC3202 `left` field, and read real one-time-key counts instead of assuming 0 (avoids `M_TOO_LARGE` on Synapse 1.161+). Patched into matrix-bot-sdk 0.12.1 via pnpm until fixed upstream.
